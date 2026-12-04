@@ -1,0 +1,41 @@
+name: cox-test
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: bioconductor/bioconductor_docker:RELEASE_3_24
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          Rscript -e 'BiocManager::install(c("remotes", "roxygen2", "testthat", "devtools", "ggplot2", "glmnet", "survival", "dplyr", "tidyr", "TreeSummarizedExperiment", "SingleCellExperiment", "scater", "vegan", "lubridate"), ask = FALSE, update = FALSE)'
+          Rscript -e 'remotes::install_github("microbiome/mia@devel", upgrade = "never", dependencies = TRUE)'
+          Rscript -e 'cat("mia", as.character(packageVersion("mia")), "\n")'
+      - name: Roxygen
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          Rscript -e 'roxygen2::roxygenise()'
+          git status --short
+          git diff --stat
+          mkdir -p out && cp NAMESPACE out/ && cp man/getCox.Rd man/deprecate.Rd out/
+      - name: Install
+        run: R CMD INSTALL .
+      - name: Tests
+        run: Rscript -e 'r <- as.data.frame(testthat::test_file("tests/testthat/test-getCox.R", package = "miaTime", load_package = "installed", stop_on_failure = FALSE)); cat("COX TESTS failed:", sum(r$failed), "passed:", sum(r$passed), "errors:", sum(r$error), "\n"); print(r[r$failed > 0 | r$error, c("test", "failed")])'
+      - name: Examples
+        run: |
+          Rscript -e 'png("out/example%02d.png", width = 900, height = 600, res = 110); library(miaTime); example("getCox", package = "miaTime", ask = FALSE); dev.off()'
+          ls out
+      - name: Check
+        continue-on-error: true
+        run: |
+          R CMD build --no-build-vignettes --no-manual .
+          _R_CHECK_FORCE_SUGGESTS_=false R CMD check --no-manual --ignore-vignettes --no-vignettes --no-build-vignettes miaTime_*.tar.gz || true
+          grep -E "WARNING|ERROR|NOTE" -A6 miaTime.Rcheck/00check.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out
+          path: out
