@@ -1,0 +1,6 @@
+cat(R.version.string, "\n")
+setClass("M", contains = "matrix")
+setMethod("[", "M", function(x, i, j, ..., drop = TRUE) new("M", x@.Data[i, j, drop = FALSE]))
+m <- new("M", matrix(1:4, 2, dimnames = list(c("a", "b"), c("s1", "s2"))))
+cat("class of the column apply() passes to FUN:", apply(m, 2, function(x) class(x)[1]), "\n")
+cat("class(aperm(m)):", class(aperm(m, 1:2)), "\n")
