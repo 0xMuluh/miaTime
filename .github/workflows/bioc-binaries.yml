@@ -9,6 +9,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Image
         run: docker_digest="$(cat /etc/os-release | grep PRETTY)"; echo "$docker_digest"; date -u
+      - name: pak with R_BIOC_VERSION=3.25
+        env:
+          R_BIOC_VERSION: "3.25"
+        run: Rscript pak_env.R
       - name: Repositories and versions
         run: Rscript check_repos.R
       - name: pak resolution
