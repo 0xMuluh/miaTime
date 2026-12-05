@@ -1,0 +1,18 @@
+cat(R.version.string, "| Bioc", as.character(BiocManager::version()), "| BiocManager", as.character(packageVersion("BiocManager")), "\n")
+cat("BIOCONDUCTOR_NAME:", Sys.getenv("BIOCONDUCTOR_NAME"), "\n")
+repos <- BiocManager::repositories()
+print(repos)
+stopifnot("BioCcontainers" %in% names(repos))
+cont <- available.packages(repos = repos[["BioCcontainers"]])
+soft <- available.packages(repos = repos[["BioCsoft"]])
+cat("\nContainer repository:", nrow(cont), "packages;",
+    sum(cont[, "NeedsCompilation"] %in% "yes"), "with NeedsCompilation: yes\n")
+cat("BioCsoft:", nrow(soft), "packages\n")
+common <- intersect(rownames(cont), rownames(soft))
+cmp <- mapply(utils::compareVersion, cont[common, "Version"], soft[common, "Version"])
+cat("In both:", length(common), "| older binary:", sum(cmp < 0),
+    "| same:", sum(cmp == 0), "| newer binary:", sum(cmp > 0), "\n")
+cat("In container repository but not BioCsoft:", length(setdiff(rownames(cont), rownames(soft))), "\n")
+if (any(cmp < 0)) print(cbind(container = cont[common[cmp < 0], "Version"], bioc = soft[common[cmp < 0], "Version"]))
+pkgs <- c("miaViz", "limma", "rhdf5", "mia", "miaTime", "SingleCellExperiment", "TreeSummarizedExperiment", "S4Vectors")
+print(cbind(container = cont[match(pkgs, rownames(cont)), "Version"], bioc = soft[pkgs, "Version"]))

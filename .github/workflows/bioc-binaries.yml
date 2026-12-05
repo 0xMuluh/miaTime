@@ -1,0 +1,27 @@
+name: bioc-binaries
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container: bioconductor/bioconductor_docker:devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image
+        run: docker_digest="$(cat /etc/os-release | grep PRETTY)"; echo "$docker_digest"; date -u
+      - name: Repositories and versions
+        run: Rscript check_repos.R
+      - name: pak resolution
+        run: Rscript pak_resolve.R
+      - name: Install mia, miaViz, miaTime with BiocManager
+        run: |
+          start=$(date +%s)
+          Rscript -e 'options(Ncpus = 4); BiocManager::install(c("mia", "miaViz", "miaTime"), update = FALSE, ask = FALSE)' > install.log 2>&1 || true
+          echo "Install took $(( $(date +%s) - start )) s"
+          echo "binary installs: $(grep -c 'installing \*binary\* package' install.log)"
+          echo "source installs: $(grep -c 'installing \*source\* package' install.log)"
+          grep -oE "installing \*source\* package ‘[^’]+’" install.log | sed 's/.*‘//;s/’//' | tr '\n' ' ' > source_pkgs.txt; echo; echo "source packages: $(cat source_pkgs.txt)"
+          grep -E "^(ERROR|Warning message|Error)" -A2 install.log || true
+          grep -oE "Downloading|trying URL '[^']+'" install.log | grep -oE "https?://[^/]+/[^ ']*" | sed -E 's#/[^/]+\.tar\.gz##' | sort | uniq -c || true
+      - name: Installed versions and loading
+        run: Rscript post_install.R
