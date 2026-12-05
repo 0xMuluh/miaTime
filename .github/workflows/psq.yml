@@ -1,15 +1,6 @@
 name: phyloseq-rdevel
 on: push
 jobs:
-  minimal:
-    strategy:
-      matrix:
-        image: ["rocker/r-ver:4.6.1", "ghcr.io/bioconductor/bioconductor_docker:devel"]
-    runs-on: ubuntu-latest
-    container: ${{ matrix.image }}
-    steps:
-      - uses: actions/checkout@v4
-      - run: Rscript minimal.R
   phyloseq:
     runs-on: ubuntu-latest
     container: ghcr.io/bioconductor/bioconductor_docker:devel
@@ -25,4 +16,5 @@ jobs:
           sed -i 's/newotu <- apply(otu_table(newsub), 2, rarefaction_subsample,/newotu <- apply(as(otu_table(newsub), "matrix"), 2, rarefaction_subsample,/' phyloseq_src/R/transform_filter-methods.R
           grep -n 'newotu <- apply' phyloseq_src/R/transform_filter-methods.R
           R CMD INSTALL phyloseq_src > /dev/null 2>&1 && Rscript phyloseq.R
-          cd phyloseq_src/tests/testthat && Rscript -e 'library(testthat); library(phyloseq); r <- as.data.frame(test_file("test-rarefy.R", reporter = "summary")); cat("test-rarefy failed:", sum(r$failed), "errors:", sum(r$error), "passed:", sum(r$passed), "\n")'
+          cd phyloseq_src/tests/testthat && Rscript -e 'library(testthat); library(phyloseq); r <- as.data.frame(test_dir(".", reporter = "summary", stop_on_failure = FALSE)); cat("all tests failed:", sum(r$failed), "errors:", sum(r$error), "passed:", sum(r$passed), "\n")'
+          cd ../../.. && Rscript -e 'tools::Rd2ex' -e 'library(phyloseq); example("rarefy_even_depth", package = "phyloseq", ask = FALSE); cat("example OK\n")'
