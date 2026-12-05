@@ -1,0 +1,10 @@
+name: data-namespace-check
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: ghcr.io/bioconductor/bioconductor_docker:devel
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone --depth 1 -b devel https://github.com/microbiome/miaTime.git miaTime
+      - run: Rscript ns.R
